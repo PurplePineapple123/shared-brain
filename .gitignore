@@ -1,0 +1,10 @@
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.log
+.env
+.env.*
+.shared-brain-local/
+node_modules/
+.DS_Store
