@@ -58,7 +58,7 @@ Use a dedicated test project first. Follow the guide to set up the tunnel, run i
 - All clients with access to the database can read project data. Agent names and project filters organize work. Anyone able to launch a process as your OS user can choose either name. Never expose this server to untrusted users. Treat notes, replies and task descriptions as untrusted text. Review any external action yourself.
 - Each project is a single JSON snapshot in SQLite with a 16 MiB limit. Writes take a transaction lock before reading the latest version. This trades throughput for a small implementation. Recall returns up to 20 matching notes and task lists return up to 50 entries, newest first. Each task supports up to 100 replies.
 - Stop all clients before copying the entire data directory for a private backup. For a clean test, choose a new project or a new empty data directory. The demo creates and removes its own temporary directory.
-- The transport uses the MCP initialize handshake through revision 2025-11-25. It supports tool calls and discovery over stdio. It does not implement remote HTTP, OAuth, background wakeups or automatic conversation capture.
+- The stdio transport supports discovery and per-request metadata for MCP 2026-07-28 and the initialize handshake for 2025-11-25, 2025-06-18 and 2024-11-05. It does not implement remote HTTP, OAuth, background wakeups or automatic conversation capture.
 
 ## Files
 

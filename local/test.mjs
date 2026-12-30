@@ -67,7 +67,7 @@ test('MCP startup, notifications, error boundaries and tool schema discovery', (
   const { planner } = setup()
   const d = session({ actor: 'planner', project: 'orbit', call: planner })
   const rpc = (method, params = {}) => d({ jsonrpc: '2.0', method, params, id: 'a' })
-  assert.equal(rpc('server/discover').error.code, -32601)
+  assert.equal(rpc('server/discover').error.code, -32602)
   assert.equal(rpc('tools/list').error.code, -32002)
   assert.equal(rpc('initialize', {}).error.code, -32602)
   assert.equal(rpc('initialize', { ...init, protocolVersion: 'future' }).result.protocolVersion, init.protocolVersion)
@@ -87,4 +87,37 @@ test('stdio handles fragmented input, malformed frames, oversized input and fina
     Buffer.alloc(1048577, 97), Buffer.from('\n' + ping)]
   await runStdio(session({}), chunks, output)
   assert.deepEqual(responses.map(r => r.error?.code ?? r.id), [-32700, 0, -32600, 0])
+})
+
+test('modern clients can discover and call tools without an initialize handshake', () => {
+  const { planner } = setup()
+  const d = session({ actor: 'planner', project: 'orbit', call: planner })
+  const rpc = (method, params) => d({ jsonrpc: '2.0', id: 4, method, params })
+  const version = 'io.modelcontextprotocol/protocolVersion'
+  const caps = 'io.modelcontextprotocol/clientCapabilities'
+  const _meta = { [version]: '2026-07-28', [caps]: {} }
+  assert.equal(rpc('tools/list', { _meta }).result.resultType, 'complete')
+  const found = rpc('server/discover', { _meta }).result
+  assert.equal(found.supportedVersions[0], _meta[version])
+  assert.equal(rpc('tools/call', { _meta, name: 'recall' }).result.content[0].text, '[]')
+  assert.equal(rpc('tools/list', { _meta: { [version]: _meta[version] } }).error.code, -32602)
+  assert.equal(rpc('tools/list', { _meta: { ..._meta, [version]: 'future' } }).error.code, -32022)
+  assert.equal(rpc('tools/list', {}).error.code, -32002)
+})
+
+test('only supported handshake versions are negotiated', () => {
+  for (const version of ['2025-03-26', '2025-06-18', '2025-11-25']) {
+    const d = session({ actor: 'planner', project: 'orbit' })
+    const { result } = d({ jsonrpc: '2.0', id: 0, method: 'initialize', params: { ...init, protocolVersion: version } })
+    assert.deepEqual(result.capabilities, { tools: {} })
+    assert.equal(result.protocolVersion, version === '2025-03-26' ? '2025-11-25' : version)
+  }
+})
+
+test('schema lengths count Unicode code points', () => {
+  const { planner } = setup()
+  const topic = '🪐'.repeat(100)
+  planner('remember', { topic, content: 'One hundred planets' })
+  assert.equal(planner('recall', { topic }).length, 1)
+  assert.throws(() => planner('recall', { topic: topic + 'x' }))
 })

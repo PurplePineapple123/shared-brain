@@ -59,7 +59,7 @@ export function validate(name, args) {
     const value = typeof input === 'string' ? input.trim() : input
     const valid = rule.type === 'integer'
       ? Number.isSafeInteger(value) && value >= rule.minimum && value <= rule.maximum
-      : typeof value === 'string' && value.length > 0 && value.length <= (rule.maxLength ?? 100)
+      : typeof value === 'string' && value.length > 0 && Array.from(value).length <= (rule.maxLength ?? 100)
         && (!rule.enum || rule.enum.includes(value)) && (!rule.pattern || new RegExp(rule.pattern).test(value))
     requireThat(valid, 'Invalid field: ' + key)
     clean[key] = value
